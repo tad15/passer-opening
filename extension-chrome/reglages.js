@@ -1,6 +1,26 @@
 const boite = document.getElementById('auto');
 const sectionRapport = document.querySelectorAll('details')[1];
 const grand = document.getElementById('grand');
+const bienvenue = document.getElementById('bienvenue');
+const compris = document.getElementById('compris');
+
+/**
+ * Le mot de bienvenue, montré une fois.
+ *
+ * Sans lui, quelqu'un qui installe l'extension et ouvre un site qu'elle ne connaît pas la croit
+ * cassée. Il est lu depuis le stockage plutôt que décidé à l'installation : une extension peut
+ * être installée sur une machine et synchronisée sur une autre, et le mot doit se montrer là où
+ * on s'en sert, pas là où on l'a installée.
+ */
+if (bienvenue) {
+  chrome.storage.local.get({ accueilVu: false }, function (v) { bienvenue.hidden = !!v.accueilVu; });
+}
+if (compris) {
+  compris.addEventListener('click', function () {
+    bienvenue.hidden = true;
+    chrome.storage.local.set({ accueilVu: true });
+  });
+}
 const champMarge = document.getElementById('marge');
 let lignes = [], texteRapport = '';
 

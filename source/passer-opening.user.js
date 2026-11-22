@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Passer l'opening — Anime-Sama, FRAnime, VoirAnime
 // @namespace    https://github.com/tad15
-// @version      3.18
+// @version      3.19
 // @description  Bouton « Passer l'opening » et « Passer l'ending » sur les lecteurs des sites d'animes, avec les minutages d'AniSkip.
 // @match        *://*/*
 // @grant        GM_xmlhttpRequest
@@ -1941,5 +1941,5 @@
   }
 });
 
-  NOYAU({ json: json, auto: auto, agrandir: agrandir, marge: marge, diag: diag, journal: journal, exposerRapport: exposerRapport, version: '3.18', canal: 'script Tampermonkey' });
+  NOYAU({ json: json, auto: auto, agrandir: agrandir, marge: marge, diag: diag, journal: journal, exposerRapport: exposerRapport, version: '3.19', canal: 'script Tampermonkey' });
 })();

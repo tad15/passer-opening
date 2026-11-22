@@ -6,6 +6,15 @@
 <style>
   body { width: 290px; margin: 0; padding: 14px 16px; font: 14px/1.45 system-ui, sans-serif; background: #15161c; color: #ececf0; }
   h1 { font-size: 15px; margin: 0 0 10px; }
+  #bienvenue { background: #1c1d25; border: 1px solid #2c2c36; border-left: 3px solid #FF5F8A;
+               border-radius: 10px; padding: 11px 12px 12px; margin: 0 0 12px; font-size: 12.5px;
+               line-height: 1.5; color: #c9c6d2; }
+  #bienvenue strong { display: block; color: #ece9f2; font-size: 13px; margin-bottom: 6px; }
+  #bienvenue ul { margin: 0 0 10px; padding-left: 17px; display: flex; flex-direction: column; gap: 3px; }
+  #bienvenue li::marker { color: #FF5F8A; }
+  #compris { width: 100%; border: 1px solid #3a3a46; border-radius: 8px; background: #23242e;
+             color: #ece9f2; font: inherit; font-size: 12.5px; padding: 6px 0; cursor: pointer; }
+  #compris:hover { border-color: #FF5F8A; }
   /* Interrupteur du saut automatique : une pastille comme celle du bouton posé sur le lecteur,
      pour que le réglage et son effet se ressemblent. */
   #auto, #grand { display: flex; align-items: center; gap: 9px; width: 100%; border: 1px solid #2c2c36;
@@ -49,6 +58,20 @@
 </head>
 <body>
 <h1>Passer l'opening</h1>
+
+<!-- Montré une seule fois, à la première ouverture : savoir où l'extension agit évite de la
+     croire cassée sur un site qu'elle ne connaît pas. Il s'efface d'un bouton, pour de bon. -->
+<section id="bienvenue" hidden>
+  <strong>Où ça marche</strong>
+  <ul>
+    <li>anime-sama</li>
+    <li>FRAnime</li>
+    <li>VoirAnime</li>
+    <li>AniZone</li>
+    <li>Crunchyroll</li>
+  </ul>
+  <button id="compris" type="button">J'ai compris</button>
+</section>
 <button id="auto" type="button" aria-pressed="false">
   <span class="voyant" aria-hidden="true"></span>
   <span id="autoTexte">Saut automatique désactivé</span>
