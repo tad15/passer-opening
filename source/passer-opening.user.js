@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Passer l'opening — Anime-Sama, FRAnime, VoirAnime
 // @namespace    https://github.com/tad15
-// @version      3.19
+// @version      3.20
 // @description  Bouton « Passer l'opening » et « Passer l'ending » sur les lecteurs des sites d'animes, avec les minutages d'AniSkip.
 // @match        *://*/*
 // @grant        GM_xmlhttpRequest
@@ -53,7 +53,6 @@
     try { localStorage.setItem(MEM + cle, String(valeur)); } catch (e) { /* page sans stockage */ }
   }
 
-  function agrandir() { return lire('agrandir', false) === true || lire('agrandir', false) === 'true'; }
   function marge() { return Number(lire('marge', 1500)); }
 
   if (typeof GM_registerMenuCommand === 'function' && window.top === window.self) {
@@ -64,18 +63,10 @@
             'Ce réglage vaut maintenant pour tous les sites. Recharge la page en cours pour qu\'il s\'applique tout de suite.');
     });
 
-    GM_registerMenuCommand('Agrandir la vidéo : ' + (agrandir() ? 'oui' : 'non') + ' — cliquer pour changer', function () {
-      const neuf = !agrandir();
-      poser('agrandir', neuf);
-      alert('Agrandir la vidéo : ' + (neuf ? 'oui' : 'non') + '.\n\n' +
-            'La vidéo prend toute la fenêtre, sans passer en plein écran. Échap la rend à sa taille.\n' +
-            'Recharge la page en cours pour que le réglage s\'applique tout de suite.');
-    });
-
     GM_registerMenuCommand('Atterrissage : ' + marge() + ' ms avant la fin — cliquer pour changer', function () {
       const saisi = prompt('Combien de millisecondes avant la fin du générique faut-il atterrir ?\n\n' +
                           'Cette marge évite de manger la première réplique. 0 pour atterrir pile sur la fin,\n' +
-                          '5000 au maximum. Sans effet sur Crunchyroll, qui saute à sa propre fin.', String(marge()));
+                          '5000 au maximum.', String(marge()));
       if (saisi === null) return;
       const ms = Math.max(0, Math.min(5000, Math.round(Number(saisi) || 0)));
       poser('marge', ms);
@@ -830,12 +821,6 @@
       const d = e.data;
       if (!d || d.cle !== CLE) return;
       if (reveil) reveil();   // une iframe parle : il y a donc un lecteur dans cette page
-      if (d.type === 'agrandir') {
-        // Venu d'une iframe : on agrandit l'iframe. Venu de cette page même (AniZone sert sa
-        // vidéo lui-même), il n'y a pas d'iframe : c'est la balise vidéo qu'on agrandit.
-        basculerAgrandissement(cadreDe(e.source) || (e.source === window ? document.querySelector('video') : null));
-        return;
-      }
       if (d.type === 'journal') { JOURNAL.recevoir(d.ligne); return; }
       if (d.type === 'son') { etatSon = d.etat; detailLecteur = d.detail || null; motLecteur = Date.now(); noter(null); return; }
       if (d.type !== 'bonjour') return;
@@ -843,49 +828,6 @@
     });
 
     let reveil = null;
-
-    /**
-     * Agrandir la vidéo à toute la fenêtre, sans passer en plein écran.
-     *
-     * Seule la page du site peut le faire : la vidéo vit presque toujours dans une iframe, et une
-     * iframe ne peut pas se redimensionner elle-même. Elle demande donc, et on exécute ici.
-     *
-     * On retrouve l'iframe par la fenêtre qui a parlé — « e.source » la désigne sans ambiguïté —
-     * plutôt qu'en devinant laquelle des iframes de la page est le lecteur.
-     */
-    let agrandi = null;
-
-    function cadreDe(fenetre) {
-      const cadres = document.querySelectorAll('iframe');
-      for (let i = 0; i < cadres.length; i++) {
-        try { if (cadres[i].contentWindow === fenetre) return cadres[i]; } catch (e) { /* cadre fermé */ }
-      }
-      return null;
-    }
-
-    function basculerAgrandissement(el) {
-      if (agrandi) return rendreLaPage();
-      if (!el) return;
-      agrandi = { el: el, style: el.getAttribute('style') || '', corps: document.body.style.overflow };
-      el.style.cssText += ';position:fixed;inset:0;width:100vw;height:100vh;max-width:none;' +
-                          'max-height:none;margin:0;padding:0;border:0;z-index:2147483646;background:#000;';
-      document.body.style.overflow = 'hidden';
-      JOURNAL.ligne('vidéo agrandie à toute la fenêtre');
-    }
-
-    function rendreLaPage() {
-      if (!agrandi) return;
-      if (agrandi.style) agrandi.el.setAttribute('style', agrandi.style);
-      else agrandi.el.removeAttribute('style');
-      document.body.style.overflow = agrandi.corps;
-      agrandi = null;
-      JOURNAL.ligne('vidéo rendue à sa taille');
-    }
-
-    // Échap rend la page, comme le plein écran : c'est le geste que tout le monde connaît.
-    document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' && agrandi) rendreLaPage();
-    }, true);
 
     let occupe = false;
     async function tic() {
@@ -1088,12 +1030,8 @@
      * sur un site connu on démarre tout de suite, et partout ailleurs on attend qu'une vidéo se
      * montre, ici ou dans une iframe qui se signale. Une page sans vidéo ne coûte donc rien.
      */
-    // Sur Crunchyroll, la page du site ne cherche rien : le site connaît ses propres repères, et
-    // interroger AniList pour un titre dont on n'a pas besoin enverrait ce titre dehors pour rien.
-    // Elle reste là pour le reste : agrandir le lecteur à la demande, et tenir le journal.
-    const crunchy = /(^|\.)crunchyroll\.com$/.test(location.hostname);
     const connu = site.nom !== 'générique';
-    let enMarche = crunchy;
+    let enMarche = false;
     function demarrer() {
       if (enMarche) return;
       enMarche = true;
@@ -1104,14 +1042,9 @@
     const filet = setInterval(function () {
       if (document.querySelector('video')) demarrer();
     }, 5000);
-    if (crunchy) {
-      clearInterval(filet);
-      noter({ site: 'Crunchyroll', etat: 'le site donne ses propres repères ; rien à demander à AniSkip' });
-    } else {
-      reveil = demarrer;   // un « bonjour » d'un lecteur réveille aussi la page du site
-      if (connu || document.querySelector('video')) demarrer();
-      else noter({ site: site.nom, etat: 'aucune vidéo sur cette page' });
-    }
+    reveil = demarrer;   // un « bonjour » d'un lecteur réveille aussi la page du site
+    if (connu || document.querySelector('video')) demarrer();
+    else noter({ site: site.nom, etat: 'aucune vidéo sur cette page' });
   }
 
   // ======================================= RECONNAISSANCE DU GÉNÉRIQUE AU SON
@@ -1588,15 +1521,6 @@
      * identique à avant ; sur un site qui lui colle une liste d'épisodes à droite, le bouton
      * reste sur la vidéo au lieu d'aller se poser sur la liste.
      */
-    // Le réglage est relu à chaque tour : l'utilisateur peut le changer pendant la lecture.
-    let agrandissementDemande = false;
-    function peutEtreAgrandir() {
-      const veut = (typeof reglages.agrandir === 'function') && reglages.agrandir();
-      if (!veut || agrandissementDemande || !video) return;
-      agrandissementDemande = true;
-      try { window.top.postMessage({ cle: CLE, type: 'agrandir' }, '*'); } catch (e) { /* page du haut fermée */ }
-    }
-
     const MARGE_DROITE = 22, MARGE_BAS = 112;
     function ancrer() {
       if (!bouton) return;
@@ -1682,9 +1606,6 @@
      * Les minutages publiés sont généreux — ils englobent souvent la première image d'après — et
      * tomber exactement sur la fin coupe le début d'une réplique. La marge est réglable depuis la
      * fenêtre de l'extension, en millisecondes ; à zéro, on atterrit sur la fin annoncée.
-     *
-     * Elle ne s'applique pas sur Crunchyroll : là-bas c'est leur propre bouton qui décide, et il
-     * connaît la fin exacte de sa copie de l'épisode.
      */
     function marge() {
       const ms = (typeof reglages.marge === 'function') ? reglages.marge() : 1500;
@@ -1806,7 +1727,6 @@
         v.addEventListener('ended', function () { Son.ranger(); });
       }
       chapitresDuLecteur();
-      peutEtreAgrandir();
       surveiller();
 
       // Un mot sur l'état du son, pour le diagnostic affiché côté site : c'est la seule façon de
@@ -1863,83 +1783,10 @@
     }, 700);
   }
 
-  /**
-   * Crunchyroll : il ne manque que le geste.
-   *
-   * Partout ailleurs, l'extension doit deviner les minutages : interroger AniList puis AniSkip,
-   * puis recaler le résultat à l'oreille, parce que les minutages publiés valent pour une copie
-   * de l'épisode et pas forcément pour celle qu'on regarde. Ici, rien de tout cela n'a lieu
-   * d'être : Crunchyroll a encodé l'épisode lui-même, connaît ses repères à la seconde près, et
-   * affiche déjà son bouton « Skip Intro ».
-   *
-   * Et le calage à l'oreille serait de toute façon impossible : leur flux est chiffré, et un
-   * navigateur refuse l'analyse sonore d'un flux protégé. Se fier à AniSkip seul rendrait ici un
-   * résultat moins bon que ce que le site donne gratuitement.
-   *
-   * Ce qui manque à leur bouton, c'est qu'il faut le presser. C'est la seule chose qu'on ajoute.
-   *
-   * Le générique de fin est laissé tranquille, volontairement : sur Crunchyroll, le passer
-   * enchaîne sur l'épisode suivant. Personne n'a demandé qu'une extension décide de ça.
-   */
-  function crunchyroll() {
-    const LIBELLES = /^(?:skip intro|passer l'intro|passer l'introduction|intro überspringen|saltar intro|salta introduzione)$/i;
-    let presse = 0, derniere = 0;
-
-    function bouton() {
-      // Le repère propre d'abord ; les libellés ensuite, pour survivre à un changement de nom.
-      const direct = document.querySelector('[data-testid="skipIntroText"]');
-      if (direct) return direct.closest('button, [role="button"], a') || direct;
-      const candidats = document.querySelectorAll('button, [role="button"], a');
-      for (let i = 0; i < candidats.length; i++) {
-        const t = (candidats[i].textContent || '').trim();
-        if (t && t.length < 40 && LIBELLES.test(t)) return candidats[i];
-      }
-      return null;
-    }
-
-    let demandeFaite = false;
-    setInterval(function () {
-      // Même service qu'ailleurs : si le réglage le dit, on demande à la page du haut d'agrandir
-      // le lecteur. Sur Crunchyroll la vidéo est dans une iframe, donc la demande part d'elle.
-      if (!demandeFaite && document.querySelector('video') &&
-          typeof reglages.agrandir === 'function' && reglages.agrandir()) {
-        demandeFaite = true;
-        try { window.top.postMessage({ cle: CLE, type: 'agrandir' }, '*'); } catch (e) { /* ignore */ }
-      }
-      let b = null;
-      try { b = bouton(); } catch (e) { b = null; }
-      if (!b) { derniere = 0; return; }
-      const maintenant = Date.now();
-      if (derniere) return;            // déjà vu ce bouton : on ne le presse qu'une fois
-      derniere = maintenant;
-      if (!reglages.auto()) {
-        JOURNAL.ligne('Crunchyroll affiche son bouton « passer l\'intro » ; saut automatique désactivé, on n\'y touche pas');
-        return;
-      }
-      try {
-        b.click();
-        presse++;
-        JOURNAL.ligne('Crunchyroll : bouton « passer l\'intro » pressé (' + presse + ')');
-      } catch (e) {
-        JOURNAL.ligne('Crunchyroll : le bouton a refusé le clic — ' + e);
-      }
-    }, 700);
-
-    // « noter » appartient à la page du site ; ici on passe par le journal, qui, lui, traverse.
-    JOURNAL.ligne('Crunchyroll reconnu : ses repères sont les siens, on ne demande rien à AniSkip');
-  }
-
   // La page du site et celle du lecteur sont deux pages différentes : chacune fait sa part.
-  // Crunchyroll est à part : ni catalogue à interroger, ni son à analyser, juste un bouton à
-  // presser — et il peut vivre dans la page du site comme dans celle du lecteur.
-  if (/(^|\.)crunchyroll\.com$/.test(location.hostname)) {
-    if (window.top === window.self) cotéSite();
-    crunchyroll();
-  } else {
-    if (window.top === window.self) cotéSite();
-    cotéLecteur();
-  }
+  if (window.top === window.self) cotéSite();
+  cotéLecteur();
 });
 
-  NOYAU({ json: json, auto: auto, agrandir: agrandir, marge: marge, diag: diag, journal: journal, exposerRapport: exposerRapport, version: '3.19', canal: 'script Tampermonkey' });
+  NOYAU({ json: json, auto: auto, marge: marge, diag: diag, journal: journal, exposerRapport: exposerRapport, version: '3.20', canal: 'script Tampermonkey' });
 })();

@@ -1,6 +1,5 @@
 const boite = document.getElementById('auto');
 const sectionRapport = document.querySelectorAll('details')[1];
-const grand = document.getElementById('grand');
 const bienvenue = document.getElementById('bienvenue');
 const compris = document.getElementById('compris');
 
@@ -43,11 +42,6 @@ function peindreAuto(actif) {
   if (t) t.textContent = actif ? "Saut automatique activé" : "Saut automatique désactivé";
 }
 
-function peindreGrand(actif) {
-  grand.setAttribute('aria-pressed', actif ? 'true' : 'false');
-  const t = document.getElementById('grandTexte');
-  if (t) t.textContent = actif ? "Agrandir la vidéo : oui" : "Agrandir la vidéo : non";
-}
 
 function afficher(v) {
   const d = v.diag || {};
@@ -91,9 +85,8 @@ function afficher(v) {
 let hoteCourant = '';
 
 function demander() {
-  chrome.storage.local.get({ auto: false, agrandir: false, marge: 1500 }, function (v) {
+  chrome.storage.local.get({ auto: false, marge: 1500 }, function (v) {
     peindreAuto(!!v.auto);
-    peindreGrand(!!v.agrandir);
     // On ne réécrit pas le champ pendant que l'utilisateur y tape : le tour de rafraîchissement
     // lui reprendrait son curseur une fois par seconde.
     if (champMarge && document.activeElement !== champMarge) champMarge.value = String(v.marge);
@@ -211,12 +204,6 @@ boite.addEventListener('click', function () {
   const actif = boite.getAttribute('aria-pressed') !== 'true';
   peindreAuto(actif);
   chrome.storage.local.set({ auto: actif });
-});
-
-grand.addEventListener('click', function () {
-  const actif = grand.getAttribute('aria-pressed') !== 'true';
-  peindreGrand(actif);
-  chrome.storage.local.set({ agrandir: actif });
 });
 
 if (champMarge) {
