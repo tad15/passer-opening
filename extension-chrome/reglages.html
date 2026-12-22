@@ -54,6 +54,10 @@
   #copier, #copierRapport { height: 32px; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer;
             color: #fff; font: 600 13px/1 system-ui, sans-serif;
             background: linear-gradient(135deg, #FF5F8A, #993953); }
+  #liens { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 14px 0 0;
+           padding-top: 10px; border-top: 1px solid #2c2c36; font-size: 12.5px; color: #5c5a68; }
+  #liens a { color: #9a9aa8; text-decoration: none; }
+  #liens a:hover, #liens a:focus-visible { color: #FF5F8A; }
 </style>
 </head>
 <body>
@@ -104,6 +108,11 @@
   <button id="fichier">Télécharger le fichier</button>
   <button id="mail">Préparer le mail</button>
 </details>
+<footer id="liens">
+  <a href="https://tad15.github.io/passer-opening/" data-lien>Site</a>
+  <span aria-hidden="true">·</span>
+  <a href="https://discord.gg/wVuVfZDnu5" data-lien>Discord</a>
+</footer>
 <script src="reglages.js"></script>
 </body>
 </html>

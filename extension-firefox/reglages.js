@@ -215,3 +215,12 @@ if (champMarge) {
     chrome.storage.local.set({ marge: ms });
   });
 }
+
+// Liens du pied (site, Discord) : ouverts dans un nouvel onglet, la fenêtre se referme ensuite.
+document.querySelectorAll('[data-lien]').forEach(function (a) {
+  a.addEventListener('click', function (ev) {
+    ev.preventDefault();
+    chrome.tabs.create({ url: a.href });
+    window.close();
+  });
+});
