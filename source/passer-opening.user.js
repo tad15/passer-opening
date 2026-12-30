@@ -65,7 +65,7 @@
 
     GM_registerMenuCommand('Atterrissage : ' + marge() + ' ms avant la fin — cliquer pour changer', function () {
       const saisi = prompt('Combien de millisecondes avant la fin du générique faut-il atterrir ?\n\n' +
-                          'Cette marge évite de manger la première réplique. 0 pour atterrir pile sur la fin,\n' +
+                          'Cette marge évite de manquer la première réplique. 0 pour atterrir pile sur la fin,\n' +
                           '5000 au maximum.', String(marge()));
       if (saisi === null) return;
       const ms = Math.max(0, Math.min(5000, Math.round(Number(saisi) || 0)));
